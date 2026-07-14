@@ -1,0 +1,693 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>AI価格予測ツール</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=Rajdhani:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0A0C10;
+  --card: #111318;
+  --card2: #161920;
+  --border: #1E2230;
+  --gold: #F0B429;
+  --blue: #3B82F6;
+  --green: #10B981;
+  --red: #EF4444;
+  --text: #F0F2F8;
+  --muted: #8892A4;
+  --radius: 14px;
+}
+
+* { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Noto Sans JP', sans-serif;
+  min-height: 100vh;
+  padding-bottom: 40px;
+}
+
+.container { max-width: 480px; margin: 0 auto; padding: 0 16px; }
+
+/* HEADER */
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20px 16px 12px;
+  max-width: 480px;
+  margin: 0 auto;
+}
+
+.logo-row { display: flex; align-items: center; gap: 10px; }
+
+.logo-icon {
+  width: 38px; height: 38px;
+  background: linear-gradient(135deg, #F0B429, #D4880A);
+  border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 20px;
+}
+
+.logo-text { font-family: 'Rajdhani', sans-serif; font-size: 18px; font-weight: 700; color: var(--text); }
+.logo-sub { font-size: 11px; color: var(--muted); }
+
+.update-badge {
+  font-size: 11px;
+  color: var(--muted);
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 4px 10px;
+}
+
+/* CHIPS */
+.chip-scroll {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 0 16px 12px;
+  scrollbar-width: none;
+}
+.chip-scroll::-webkit-scrollbar { display: none; }
+
+.chip {
+  flex-shrink: 0;
+  padding: 8px 16px;
+  border-radius: 20px;
+  font-size: 13px;
+  font-weight: 500;
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--muted);
+  cursor: pointer;
+  transition: all 0.2s;
+  white-space: nowrap;
+}
+
+.chip.active {
+  background: rgba(240,180,41,0.12);
+  border-color: rgba(240,180,41,0.4);
+  color: var(--gold);
+}
+
+/* PRICE CARD */
+.price-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 18px;
+  margin-bottom: 12px;
+  position: relative;
+  overflow: hidden;
+}
+
+.price-card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0; height: 2px;
+  background: linear-gradient(90deg, transparent, var(--gold), transparent);
+}
+
+.price-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 4px; }
+
+.price-main {
+  font-family: 'Rajdhani', sans-serif;
+  font-size: 32px;
+  font-weight: 700;
+  color: var(--text);
+  line-height: 1;
+}
+
+.price-badge {
+  font-size: 13px;
+  font-weight: 700;
+  padding: 5px 12px;
+  border-radius: 8px;
+}
+
+.badge-up { background: rgba(16,185,129,0.15); color: var(--green); }
+.badge-down { background: rgba(239,68,68,0.15); color: var(--red); }
+
+.price-sub { font-size: 12px; color: var(--muted); margin-bottom: 14px; }
+
+.chart-wrap { position: relative; height: 100px; }
+
+/* PREDICTION BOX */
+.predict-box {
+  background: var(--card2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 18px;
+  margin-bottom: 12px;
+}
+
+.predict-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 14px;
+  font-size: 13px;
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.predict-header-icon { font-size: 16px; }
+
+/* RANGE DISPLAY */
+.range-display {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 14px 16px;
+  margin-bottom: 14px;
+  text-align: center;
+}
+
+.range-label { font-size: 11px; color: var(--muted); margin-bottom: 6px; }
+
+.range-values {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.range-low {
+  font-family: 'Rajdhani', sans-serif;
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--red);
+}
+
+.range-sep { font-size: 12px; color: var(--muted); }
+
+.range-high {
+  font-family: 'Rajdhani', sans-serif;
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--green);
+}
+
+.range-bar-wrap {
+  margin-top: 8px;
+  height: 6px;
+  background: var(--border);
+  border-radius: 3px;
+  position: relative;
+  overflow: visible;
+}
+
+.range-bar {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  border-radius: 3px;
+  background: linear-gradient(90deg, var(--red), var(--green));
+}
+
+.range-current-dot {
+  position: absolute;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 12px;
+  height: 12px;
+  background: var(--gold);
+  border: 2px solid var(--bg);
+  border-radius: 50%;
+}
+
+/* PROBABILITY BARS */
+.prob-section { margin-bottom: 4px; }
+
+.prob-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.prob-label { font-size: 12px; color: var(--muted); width: 44px; flex-shrink: 0; }
+
+.prob-track {
+  flex: 1;
+  height: 8px;
+  background: var(--border);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.prob-fill {
+  height: 100%;
+  border-radius: 4px;
+  transition: width 0.6s ease;
+}
+
+.fill-up { background: var(--green); }
+.fill-flat { background: #6B7280; }
+.fill-down { background: var(--red); }
+
+.prob-pct {
+  font-size: 13px;
+  font-weight: 700;
+  width: 36px;
+  text-align: right;
+  color: var(--text);
+}
+
+/* VERDICT */
+.verdict {
+  border-radius: 10px;
+  padding: 12px 14px;
+  margin-top: 14px;
+  font-size: 14px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.verdict-up { background: rgba(16,185,129,0.12); color: var(--green); border: 1px solid rgba(16,185,129,0.25); }
+.verdict-flat { background: rgba(107,114,128,0.12); color: #9CA3AF; border: 1px solid rgba(107,114,128,0.25); }
+.verdict-down { background: rgba(239,68,68,0.12); color: var(--red); border: 1px solid rgba(239,68,68,0.25); }
+
+/* METRICS GRID */
+.metrics-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.metric-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 14px;
+}
+
+.metric-label { font-size: 11px; color: var(--muted); margin-bottom: 5px; }
+.metric-val { font-size: 16px; font-weight: 700; color: var(--text); margin-bottom: 3px; }
+.metric-hint { font-size: 11px; color: var(--muted); }
+
+/* SIGNALS */
+.signals-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px;
+  margin-bottom: 12px;
+}
+
+.signals-title {
+  font-size: 13px;
+  color: var(--muted);
+  margin-bottom: 12px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.sig-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 13px;
+}
+
+.sig-row:last-child { border-bottom: none; }
+.sig-name { color: var(--muted); }
+
+.sig-badge {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: 5px;
+}
+
+.sbull { background: rgba(16,185,129,0.15); color: var(--green); }
+.sbear { background: rgba(239,68,68,0.15); color: var(--red); }
+.sneut { background: rgba(107,114,128,0.12); color: #9CA3AF; border: 1px solid var(--border); }
+
+/* LOADING */
+.loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 48px 20px;
+}
+
+.spinner {
+  width: 32px; height: 32px;
+  border: 3px solid var(--border);
+  border-top-color: var(--gold);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.loading-text { font-size: 14px; color: var(--muted); }
+
+/* ERROR */
+.error-box {
+  background: rgba(239,68,68,0.08);
+  border: 1px solid rgba(239,68,68,0.25);
+  border-radius: var(--radius);
+  padding: 16px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--red);
+  margin: 12px 0;
+}
+
+/* DISCLAIMER */
+.disclaimer {
+  font-size: 11px;
+  color: var(--muted);
+  text-align: center;
+  line-height: 1.8;
+  padding: 8px 0;
+  border-top: 1px solid var(--border);
+  margin-top: 8px;
+}
+
+/* MAIN CONTENT */
+.main-content { display: none; }
+.main-content.show { display: block; }
+.loading-wrap { display: block; }
+.loading-wrap.hide { display: none; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="logo-row">
+    <div class="logo-icon">📈</div>
+    <div>
+      <div class="logo-text">AI予測ツール</div>
+      <div class="logo-sub">リアルタイム価格分析</div>
+    </div>
+  </div>
+  <div class="update-badge" id="updateBadge">更新中...</div>
+</div>
+
+<div class="chip-scroll">
+  <button class="chip active" onclick="loadTicker('XRP', this)">XRP</button>
+  <button class="chip" onclick="loadTicker('BTC', this)">BTC</button>
+  <button class="chip" onclick="loadTicker('ETH', this)">ETH</button>
+  <button class="chip" onclick="loadTicker('SOL', this)">SOL</button>
+</div>
+
+<div class="container">
+
+  <div class="loading-wrap" id="loadingWrap">
+    <div class="loading">
+      <div class="spinner"></div>
+      <div class="loading-text">リアルタイムデータを取得中...</div>
+    </div>
+  </div>
+
+  <div class="main-content" id="mainContent">
+
+    <!-- 価格カード -->
+    <div class="price-card">
+      <div class="price-top">
+        <div>
+          <div class="price-main" id="priceMain">—</div>
+          <div class="price-sub" id="priceSub">XRP / JPY</div>
+        </div>
+        <div class="price-badge badge-up" id="priceChange">—</div>
+      </div>
+      <div class="chart-wrap">
+        <canvas id="sparkChart" role="img" aria-label="直近14日間の価格推移チャート"></canvas>
+      </div>
+    </div>
+
+    <!-- 予測ボックス -->
+    <div class="predict-box">
+      <div class="predict-header">
+        <span class="predict-header-icon">🤖</span>
+        AI価格予測 — 24時間後の予想レンジ
+      </div>
+
+      <div class="range-display">
+        <div class="range-label">予想価格レンジ（24時間後）</div>
+        <div class="range-values">
+          <div class="range-low" id="rangeLow">—</div>
+          <div class="range-sep">〜</div>
+          <div class="range-high" id="rangeHigh">—</div>
+        </div>
+        <div class="range-bar-wrap" id="rangeBarWrap">
+          <div class="range-bar" id="rangeBar" style="left:0%;right:0%;"></div>
+          <div class="range-current-dot" id="rangeDot" style="left:50%"></div>
+        </div>
+      </div>
+
+      <div class="prob-section">
+        <div class="prob-row">
+          <div class="prob-label">上昇</div>
+          <div class="prob-track"><div class="prob-fill fill-up" id="barUp" style="width:0%"></div></div>
+          <div class="prob-pct" id="pctUp">—</div>
+        </div>
+        <div class="prob-row">
+          <div class="prob-label">横ばい</div>
+          <div class="prob-track"><div class="prob-fill fill-flat" id="barFlat" style="width:0%"></div></div>
+          <div class="prob-pct" id="pctFlat">—</div>
+        </div>
+        <div class="prob-row">
+          <div class="prob-label">下落</div>
+          <div class="prob-track"><div class="prob-fill fill-down" id="barDown" style="width:0%"></div></div>
+          <div class="prob-pct" id="pctDown">—</div>
+        </div>
+      </div>
+
+      <div class="verdict" id="verdict">
+        <span id="verdictIcon">—</span>
+        <span id="verdictText">分析中</span>
+      </div>
+    </div>
+
+    <!-- テクニカル指標 -->
+    <div class="metrics-grid">
+      <div class="metric-card">
+        <div class="metric-label">RSI (14)</div>
+        <div class="metric-val" id="rsiVal">—</div>
+        <div class="metric-hint" id="rsiHint">—</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">MACD</div>
+        <div class="metric-val" id="macdVal">—</div>
+        <div class="metric-hint" id="macdHint">—</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">移動平均 (20)</div>
+        <div class="metric-val" id="ma20Val">—</div>
+        <div class="metric-hint" id="ma20Hint">—</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">ボリンジャー上限</div>
+        <div class="metric-val" id="bbVal">—</div>
+        <div class="metric-hint" id="bbHint">下限との差</div>
+      </div>
+    </div>
+
+    <!-- シグナル -->
+    <div class="signals-card">
+      <div class="signals-title">📡 シグナル一覧</div>
+      <div class="sig-row">
+        <span class="sig-name">テクニカル総合</span>
+        <span class="sig-badge" id="sigTech">—</span>
+      </div>
+      <div class="sig-row">
+        <span class="sig-name">トレンド (MA50)</span>
+        <span class="sig-badge" id="sigTrend">—</span>
+      </div>
+      <div class="sig-row">
+        <span class="sig-name">RSIシグナル</span>
+        <span class="sig-badge" id="sigRsi">—</span>
+      </div>
+      <div class="sig-row">
+        <span class="sig-name">MACDシグナル</span>
+        <span class="sig-badge" id="sigMacd">—</span>
+      </div>
+    </div>
+
+    <div class="disclaimer">
+      ※本ツールはAIによる統計的予測です。投資を保証するものではありません。<br>
+      投資はご自身の判断と責任で行ってください。
+    </div>
+
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+const API_BASE = "YOUR_API_URL_HERE";
+
+let sparkChart;
+let currentTicker = 'XRP';
+
+function fmt(n) {
+  if (n >= 1000000) return '¥' + (n/1000000).toFixed(2) + 'M';
+  if (n >= 1000) return '¥' + Math.round(n).toLocaleString();
+  if (n >= 100) return '¥' + n.toFixed(1);
+  if (n >= 1) return '¥' + n.toFixed(2);
+  return '¥' + n.toFixed(4);
+}
+
+function fmtSmall(n) {
+  if (n >= 1000000) return '¥' + (n/1000000).toFixed(1) + 'M';
+  if (n >= 1000) return '¥' + Math.round(n).toLocaleString();
+  if (n >= 1) return '¥' + n.toFixed(1);
+  return '¥' + n.toFixed(3);
+}
+
+async function loadTicker(ticker, el) {
+  currentTicker = ticker;
+  document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+  if (el) el.classList.add('active');
+  document.getElementById('loadingWrap').classList.remove('hide');
+  document.getElementById('mainContent').classList.remove('show');
+  document.getElementById('updateBadge').textContent = '取得中...';
+
+  try {
+    const res = await fetch(`${API_BASE}/predict/${ticker}`);
+    if (!res.ok) throw new Error('API error');
+    const d = await res.json();
+    renderData(d);
+
+    const now = new Date();
+    document.getElementById('updateBadge').textContent =
+      `${now.getHours()}:${String(now.getMinutes()).padStart(2,'0')} 更新`;
+  } catch(e) {
+    document.getElementById('loadingWrap').innerHTML = `
+      <div class="error-box">
+        データの取得に失敗しました。<br>
+        しばらくしてから再度お試しください。
+      </div>`;
+  }
+}
+
+function renderData(d) {
+  const p = d.current_price;
+  const chg = d.change_24h;
+  const pred = d.prediction;
+  const tech = d.technicals;
+  const sigs = d.signals;
+
+  document.getElementById('priceMain').textContent = fmt(p);
+  document.getElementById('priceSub').textContent = `${d.ticker} / JPY`;
+
+  const chgEl = document.getElementById('priceChange');
+  chgEl.textContent = (chg >= 0 ? '+' : '') + chg.toFixed(2) + '%';
+  chgEl.className = 'price-badge ' + (chg >= 0 ? 'badge-up' : 'badge-down');
+
+  document.getElementById('rangeLow').textContent = fmtSmall(pred.low);
+  document.getElementById('rangeHigh').textContent = fmtSmall(pred.high);
+
+  const range = pred.high - pred.low;
+  const pos = range > 0 ? ((p - pred.low) / range * 100) : 50;
+  document.getElementById('rangeDot').style.left = Math.max(5, Math.min(95, pos)) + '%';
+
+  document.getElementById('barUp').style.width = pred.up + '%';
+  document.getElementById('barFlat').style.width = pred.flat + '%';
+  document.getElementById('barDown').style.width = pred.down + '%';
+  document.getElementById('pctUp').textContent = pred.up + '%';
+  document.getElementById('pctFlat').textContent = pred.flat + '%';
+  document.getElementById('pctDown').textContent = pred.down + '%';
+
+  const v = document.getElementById('verdict');
+  const vt = document.getElementById('verdictText');
+  const vi = document.getElementById('verdictIcon');
+
+  if (pred.up >= 60) {
+    v.className = 'verdict verdict-up';
+    vi.textContent = '📈';
+    vt.textContent = `上昇傾向 — ${fmtSmall(pred.low)}〜${fmtSmall(pred.high)} が予想レンジ`;
+  } else if (pred.down >= 60) {
+    v.className = 'verdict verdict-down';
+    vi.textContent = '📉';
+    vt.textContent = `下落傾向 — ${fmtSmall(pred.low)}〜${fmtSmall(pred.high)} が予想レンジ`;
+  } else {
+    v.className = 'verdict verdict-flat';
+    vi.textContent = '➡️';
+    vt.textContent = `横ばい傾向 — ${fmtSmall(pred.low)}〜${fmtSmall(pred.high)} が予想レンジ`;
+  }
+
+  document.getElementById('rsiVal').textContent = tech.rsi;
+  document.getElementById('rsiHint').textContent = tech.rsi_label;
+  document.getElementById('macdVal').textContent = tech.macd > 0 ? '+' + tech.macd : tech.macd;
+  document.getElementById('macdHint').textContent = tech.macd_label;
+  document.getElementById('ma20Val').textContent = fmtSmall(tech.ma20);
+  document.getElementById('ma20Hint').textContent = tech.ma_label;
+
+  const bbRange = tech.bb_upper - tech.bb_lower;
+  document.getElementById('bbVal').textContent = fmtSmall(tech.bb_upper);
+  document.getElementById('bbHint').textContent = '幅：' + fmtSmall(bbRange);
+
+  function setSig(id, txt) {
+    const el = document.getElementById(id);
+    el.textContent = txt;
+    const bullWords = ['買い','強い買い','強気','上昇シグナル','売られすぎ'];
+    const bearWords = ['売り','強い売り','弱気','下落シグナル','買われすぎ'];
+    if (bullWords.includes(txt)) el.className = 'sig-badge sbull';
+    else if (bearWords.includes(txt)) el.className = 'sig-badge sbear';
+    else el.className = 'sig-badge sneut';
+  }
+
+  setSig('sigTech', sigs.technical);
+  setSig('sigTrend', sigs.trend);
+  setSig('sigRsi', tech.rsi_label);
+  setSig('sigMacd', tech.macd_label);
+
+  buildSpark(d.spark, chg >= 0);
+
+  document.getElementById('loadingWrap').classList.add('hide');
+  document.getElementById('mainContent').classList.add('show');
+}
+
+function buildSpark(pts, isUp) {
+  if (sparkChart) sparkChart.destroy();
+  const ctx = document.getElementById('sparkChart').getContext('2d');
+  const color = isUp ? '#10B981' : '#EF4444';
+  sparkChart = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: pts.map((_, i) => i === 0 ? '14日前' : i === pts.length - 1 ? '現在' : ''),
+      datasets: [{
+        data: pts,
+        borderColor: color,
+        borderWidth: 2,
+        pointRadius: 0,
+        tension: 0.4,
+        fill: true,
+        backgroundColor: isUp ? 'rgba(16,185,129,0.08)' : 'rgba(239,68,68,0.08)',
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { display: false }, tooltip: { enabled: false } },
+      scales: { x: { display: false }, y: { display: false } },
+      animation: { duration: 500 }
+    }
+  });
+}
+
+loadTicker('XRP', null);
+
+setInterval(() => {
+  const activeChip = document.querySelector('.chip.active');
+  if (activeChip) loadTicker(activeChip.textContent.trim(), activeChip);
+}, 5 * 60 * 1000);
+</script>
+</body>
+</html>
